@@ -10,15 +10,15 @@ I use a set of small scripts, commands and agent instructions to keep track of c
 2. If the tree has changed, the hook records it under `refs/checkpoints/main`. The current branch and staging area stay in place.
 3. The [recovery agent](agents/checkpoint-recovery.md) has instructions to restore only the requested paths. Review the diff before keeping the result.
 
-Check your ignore rules first. Snapshots can include new files that Git does not ignore. They stay in the local repository and provide no off-device backup.
+Snapshots include working changes to tracked paths only. New files are excluded until you add them to Git. Review files before staging them. A tracked file can still contain secrets, even if you later add it to .gitignore. Checkpoints are local and provide no off-device backup.
 
 ## What is in here
 
 | File | What it does |
 |---|---|
-| `hooks/naming-output.sh` | On every Write: rejects deliverables that break the `yyyy_mm_dd_XX_Name.ext` convention |
-| `hooks/no-emdash.sh` | On every Write and Edit: strips em dashes and en dashes |
-| `hooks/checkpoint.sh` | Session start and end: commits the workspace to a hidden git ref, never touching the branch |
+| `hooks/naming-output.sh` | On every Write: flags deliverables that break the `yyyy_mm_dd_XX_Name.ext` convention |
+| `hooks/no-emdash.sh` | On every Write and Edit: flags em dashes and en dashes after the edit |
+| `hooks/checkpoint.sh` | Session start and end: records tracked files to a hidden git ref, never touching the branch |
 | `hooks/audit-reminder.sh` | Session start: asks for a workspace audit when the last one is old |
 | `agents/checkpoint-recovery.md` | Narrow-mandate subagent: restores files from checkpoint history, as directed by its instructions |
 | `commands/nuovo-progetto.md` | Scaffolds a project and writes its instruction file, so no project starts without one |

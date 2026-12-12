@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Paracadute del workspace: snapshot recuperabile dello stato attuale.
+# Paracadute del workspace: snapshot dei soli file tracciati.
 # Scrive su un ref nascosto (refs/checkpoints/main): NON è un branch,
 # non compare in VS Code, non tocca main/staging/file tuoi, mai push.
 # Uso: checkpoint.sh [etichetta]   (session-start | session-end | manuale)
@@ -14,15 +14,17 @@ LABEL="${1:-manuale}"
 # Identità dedicata SOLO ai checkpoint (non tocca la tua config git globale)
 export GIT_AUTHOR_NAME="claude-checkpoint"    GIT_AUTHOR_EMAIL="checkpoint@local"
 export GIT_COMMITTER_NAME="claude-checkpoint" GIT_COMMITTER_EMAIL="checkpoint@local"
-# -u: solo il nome, il file lo crea git (un file vuoto preesistente darebbe errore)
-TMP_INDEX="$(mktemp -u "${TMPDIR:-/tmp}/cc-idx.XXXXXX")"
-trap 'rm -f "$TMP_INDEX"' EXIT
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/cc-idx.XXXXXX")"
+TMP_INDEX="$tmp_dir/index"
+trap 'rm -f "$TMP_INDEX" "$TMP_INDEX.lock" && rmdir "$tmp_dir"' EXIT
 
-# Albero dallo stato attuale (rispetta .gitignore), su un index usa-e-getta:
-# il `git status` dell'utente non cambia di una virgola.
-GIT_INDEX_FILE="$TMP_INDEX" git add -A 2>/dev/null || true
-TREE="$(GIT_INDEX_FILE="$TMP_INDEX" git write-tree 2>/dev/null)" || exit 0
-[ -z "$TREE" ] && exit 0
+# Start from the tracked paths in the current index. Never discover new files.
+base_tree="$(git write-tree)"
+GIT_INDEX_FILE="$TMP_INDEX" git read-tree "$base_tree"
+GIT_INDEX_FILE="$TMP_INDEX" git add -u -- .
+TREE="$(GIT_INDEX_FILE="$TMP_INDEX" git write-tree)"
 
 PARENT="$(git rev-parse -q --verify "$REF" 2>/dev/null || true)"
 STAMP="$(date '+%Y-%m-%d %H:%M')"
@@ -34,5 +36,5 @@ if [ -n "$PARENT" ]; then
 else
   COMMIT="$(git commit-tree "$TREE" -m "checkpoint ($LABEL) $STAMP")" || exit 0
 fi
-git update-ref "$REF" "$COMMIT"
+git update-ref "$REF" "$COMMIT" "$PARENT"
 echo "checkpoint salvato ($LABEL, $STAMP)"

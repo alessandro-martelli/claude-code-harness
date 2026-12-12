@@ -1,5 +1,5 @@
 ---
-description: Scaffolda un nuovo progetto sotto ~/Desktop/Claude Code/progetti/ copiando _template/ e compilando CLAUDE.md
+description: Scaffolda un nuovo progetto sotto $CLAUDE_PROJECT_DIR/progetti/ compilando CLAUDE.md
 argument-hint: [nome-progetto]
 ---
 
@@ -15,16 +15,11 @@ Procedura da seguire (rispetta le regole del CLAUDE.md padre del workspace: ital
 
 ## 2. Verifica conflitti
 
-- Controlla se `~/Desktop/Claude Code/progetti/<slug>/` esiste già.
-- Se esiste: chiedi "Esiste già. Sovrascrivo? (sì/no)". Se no, annulla. Se sì, `rm -rf` poi continua.
+Usa solo uno slug che rispetti `^[a-z0-9]+(-[a-z0-9]+)*$`. Verifica che il workspace sia quello scelto dall’utente e che progetti sia una directory reale al suo interno. Rifiuta collegamenti simbolici. Se il percorso esiste già, fermati e proponi un altro nome. Non eliminare, spostare o sovrascrivere nulla.
 
-## 3. Copia il template
+## 3. Crea la cartella
 
-```bash
-cp -r "$CLAUDE_PROJECT_DIR/_template" "$CLAUDE_PROJECT_DIR/progetti/<slug>"
-```
-
-(Sostituisci `<slug>` con il nome reale.)
+Crea solo la nuova directory con `mkdir "$CLAUDE_PROJECT_DIR/progetti/<slug>"` dopo aver sostituito il segnaposto con lo slug verificato. Se il comando fallisce, fermati. Crea references nella nuova cartella. Usa solo il testo del modello CLAUDE.md dopo averlo controllato. Escludi impostazioni locali, istruzioni estranee, credenziali, collegamenti simbolici e file nascosti. Se il modello non è disponibile, chiedi come procedere.
 
 ## 4. Raccogli il contesto in UNA sola interazione
 
@@ -41,7 +36,7 @@ Se l'utente non risponde a un campo opzionale, va bene, salta.
 
 ## 5. Compila il CLAUDE.md del nuovo progetto
 
-Apri `~/Desktop/Claude Code/progetti/<slug>/CLAUDE.md` (Edit/Read) e sostituisci i placeholder:
+Apri `$CLAUDE_PROJECT_DIR/progetti/<slug>/CLAUDE.md` (Edit/Read) e sostituisci i placeholder:
 
 | Placeholder | Sostituisci con |
 |---|---|
@@ -54,16 +49,9 @@ Apri `~/Desktop/Claude Code/progetti/<slug>/CLAUDE.md` (Edit/Read) e sostituisci
 
 Per la data, esegui `date +%Y-%m-%d` via Bash per essere sicuro.
 
-## 6. Setup stack-specifico (se applicabile)
+## 6. Configurazione
 
-In base al campo 5 (stack tecnico) o a indizi nei campi 1-2, applica il setup necessario:
-
-| Stack rilevato | Azione |
-|---|---|
-| `n8n` (o varianti: "n8n workflow", "automazione n8n", "MCP n8n") | Copia il `.mcp.json` da `_system/n8n-stack/` nel nuovo progetto:<br>`cp "$CLAUDE_PROJECT_DIR/_system/n8n-stack/.mcp.json" "$CLAUDE_PROJECT_DIR/progetti/<slug>/.mcp.json"`<br>Aggiungi al `CLAUDE.md` del progetto, nella sezione "Regole specifiche del progetto", la riga:<br>`- Stack n8n: vedi \`_system/n8n-stack/CLAUDE.md\` per pattern, naming nodi e MCP collegati.` |
-| Altro / vuoto / non riconosciuto | Nessuna azione automatica. |
-
-Se hai un sospetto ma non sei sicuro (es. utente ha scritto "automazione" generica), fai **una sola** domanda secca: "Userai n8n per questo? (sì/no)". Niente di più.
+Se il progetto usa n8n, documenta le integrazioni richieste. Non copiare né leggere file di credenziali o configurazioni MCP. Usa segnaposto nella documentazione. L’utente configura separatamente le connessioni e decide quali strumenti attivare.
 
 ## 7. Mini-assessment proattivo (importante)
 
@@ -76,9 +64,8 @@ Non insistere. Default di prudenza: se non vedi un fit ovvio, consiglia di aspet
 Comunica all'utente in 3-5 righe:
 - ✓ Cartella creata in `Claude Code/progetti/<slug>/`
 - ✓ CLAUDE.md compilato
-- Se hai eseguito lo step 6 per n8n: "✓ MCP n8n configurato (`.mcp.json` copiato). Al primo `claude` dentro la cartella, l'MCP sarà attivo."
 - Mettigli i file di input in `progetti/<slug>/references/`
-- Apri Claude Code dentro la cartella per iniziare: `cd ~/Desktop/Claude\ Code/progetti/<slug>` poi `claude`
+- Apri Claude Code dentro la cartella per iniziare: `cd "$CLAUDE_PROJECT_DIR/progetti/<slug>"` poi `claude`
 - (Eventuali suggerimenti dal punto 7, se ci sono)
 
 Niente padding. Niente "Spero sia utile". Niente emoji se l'utente non le ha usate.

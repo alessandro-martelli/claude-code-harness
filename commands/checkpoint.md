@@ -1,5 +1,5 @@
 ---
-description: Salva subito un checkpoint di sicurezza del workspace (snapshot recuperabile, non tocca main né i tuoi file)
+description: Salva subito un checkpoint di sicurezza del workspace (snapshot dei soli file tracciati, non tocca main né i tuoi file)
 allowed-tools: Bash(bash:*)
 ---
 
