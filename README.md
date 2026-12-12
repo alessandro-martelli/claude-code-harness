@@ -1,32 +1,26 @@
-# claude-code-harness
+# Claude Code Harness
 
-The generic half of the AI development environment I run my own work in, on top of Claude Code. Four hooks, six slash commands, one subagent and two skills, extracted from a working workspace rather than written for display.
+I use a set of small scripts, commands and agent instructions to keep track of changes across Claude Code sessions. This repository contains the reusable parts of that setup.
 
-The company-specific half stays out: what is here is what transfers.
+**Start with [a worked example](examples/quote-follow-up.md).** When should a quote come back to my desk? Follow a rough request through a design review, a short brief, one ticket and seven acceptance cases.
 
-## The idea
+## How recovery works
 
-An agent that is merely capable is not yet reliable. The gap is closed by the environment around it, not by better prompting: guardrails that run whether or not the model remembers them, subagents whose mandate is too narrow to drift, a way back when something is overwritten, and a recurring audit that finds the rot before it spreads.
+1. At the start and end of a session, [the checkpoint hook](hooks/checkpoint.sh) builds a snapshot using a temporary Git index.
+2. If the tree has changed, the hook records it under `refs/checkpoints/main`. The current branch and staging area stay in place.
+3. The [recovery agent](agents/checkpoint-recovery.md) has instructions to restore only the requested paths. Review the diff before keeping the result.
 
-Four principles, each one visible in the files here.
-
-**A rule that depends on the model remembering it is not a rule.** Two hooks fire on every write: one refuses deliverables whose filename breaks the naming convention, one strips the punctuation marks that give away machine-written text. They run after the tool call, so a forgetful session cannot skip them.
-
-**A subagent should have a mandate too narrow to drift.** `checkpoint-recovery` reads checkpoint history and restores the paths it was asked for. It cannot reset, cannot touch the main branch, cannot delete. That is a deliberate limit: recovery is exactly the moment when an over-capable agent does the most damage.
-
-**Safety nets are cheap; regret is not.** A hook commits the whole workspace to a hidden git ref at the start and end of every session. It never touches the working tree or the branch, so it costs nothing and is invisible until the day something is gone.
-
-**Entropy needs a scheduled opponent.** A session-start hook checks how long it has been since the last workspace audit and asks for one when the gap gets wide. The audit itself is a command that looks for broken references, orphan files, projects whose declared state no longer matches reality.
+Check your ignore rules first. Snapshots can include new files that Git does not ignore. They stay in the local repository and provide no off-device backup.
 
 ## What is in here
 
 | File | What it does |
 |---|---|
 | `hooks/naming-output.sh` | On every Write: rejects deliverables that break the `yyyy_mm_dd_XX_Name.ext` convention |
-| `hooks/no-emdash.sh` | On every Write and Edit: strips em dashes and en dashes, the most reliable tell of machine-written prose |
+| `hooks/no-emdash.sh` | On every Write and Edit: strips em dashes and en dashes |
 | `hooks/checkpoint.sh` | Session start and end: commits the workspace to a hidden git ref, never touching the branch |
 | `hooks/audit-reminder.sh` | Session start: asks for a workspace audit when the last one is old |
-| `agents/checkpoint-recovery.md` | Narrow-mandate subagent: restores files from checkpoint history, and can do nothing else |
+| `agents/checkpoint-recovery.md` | Narrow-mandate subagent: restores files from checkpoint history, as directed by its instructions |
 | `commands/nuovo-progetto.md` | Scaffolds a project and writes its instruction file, so no project starts without one |
 | `commands/chiudi-progetto.md` | Closes a project: updates its state, archives it, checks for dangling references |
 | `commands/workspace-audit.md` | The recurring audit: breakages, inconsistencies, ghost projects, cleanup |
